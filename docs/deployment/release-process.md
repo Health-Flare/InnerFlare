@@ -25,8 +25,13 @@ Nothing below is automated past the tag. Everything outward-facing
    characters), full notes, and the version-specific checklist. Rules for
    copy: no medical or diagnostic claims, no invented social proof, no em
    dashes (see `docs/marketing/README.md`).
-4. Update the F-Droid draft build entry (`fdroid/org.healthflare.app.innerflare.yml`)
-   to the new `versionName`, `versionCode` and tag.
+4. Until the F-Droid merge request is accepted, point the recipe
+   (`fdroid/org.healthflare.app.innerflare.yml`) at the new tag: in all three
+   Builds entries `versionName`, `commit` (full hash) and `versionCode`
+   (`1000 + N`, `2000 + N`, `4000 + N`), plus `CurrentVersion` and
+   `CurrentVersionCode` (`4000 + N`). Every release: add
+   `fastlane/metadata/android/en-US/changelogs/{1000,2000,4000}+N.txt` with
+   the store "What's new" text (see `fdroid/README.md`).
 5. If the schema version changed, do the upgrade test below.
 6. Regenerate store screenshots from `docs/marketing/` if the UI changed,
    or confirm the existing ones are still accurate. If the screenshots,
@@ -97,10 +102,10 @@ Store Connect. Watch both; a failure in one does not stop the other.
 
 F-Droid builds from the tag itself; there's no upload.
 
-1. Confirm the tag builds cleanly from a clean checkout with no secrets.
-2. First time only: open the merge request against `fdroid/fdroid-data`
-   with the metadata file (see `fdroid/README.md`, and clear the build
-   spike first). Later versions: with `UpdateCheckMode: Tags`, F-Droid
+1. The tag push runs `fdroid-build.yml`, the same fdroidserver build F-Droid
+   will run. Confirm all three ABI jobs are green.
+2. First time only: open the merge request against `fdroid/fdroiddata`
+   with the metadata file (see `fdroid/README.md`). Later versions: with `UpdateCheckMode: Tags`, F-Droid
    picks up new tags on its own; confirm the new version appears once its
    build cycle runs (it can take days).
 
