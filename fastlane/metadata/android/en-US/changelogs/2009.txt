@@ -1,0 +1,1 @@
+Fixed the app icon not showing on Android after the recent redesign. No other changes.
