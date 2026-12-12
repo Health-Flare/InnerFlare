@@ -121,6 +121,25 @@ kotlin {
     }
 }
 
+// -PabiFilters=arm64-v8a leaves out every other ABI's native code,
+// including plugin AARs (SQLCipher ships ~5 MB per ABI), which
+// `flutter build apk --target-platform` alone leaves in. Used for the
+// per-ABI APKs attached to GitHub releases (Obtainium picks the one
+// matching the phone; IzzyOnDroid caps a file at 30 MB). Unlike
+// --split-per-abi it keeps the versionCode, so every per-ABI APK and the
+// universal one are the same release and update each other.
+// Packaging excludes, not ndk.abiFilters: with abiFilters set in
+// defaultConfig the APK still carried every ABI's libsqlcipher.so.
+providers.gradleProperty("abiFilters").orNull?.let { keep ->
+    val all = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+    val kept = keep.split(",").map { it.trim() }
+    val unknown = kept - all.toSet()
+    if (unknown.isNotEmpty()) {
+        throw GradleException("-PabiFilters: unknown ABI(s) $unknown, expected some of $all")
+    }
+    android.packaging.jniLibs.excludes += all.filterNot { it in kept }.map { "lib/$it/**" }
+}
+
 flutter {
     source = "../.."
 }
