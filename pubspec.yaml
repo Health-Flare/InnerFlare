@@ -148,7 +148,7 @@ flutter_launcher_icons:
   android: true
   ios: true
   remove_alpha_ios: true
-  image_path_ios_dark_transparent: "docs/brand/app-icons/innerflare-app-icon-dark.png"
+  image_path_ios_dark_transparent: "docs/brand/app-icons/innerflare-ios-dark-transparent.png"
   adaptive_icon_background: "#D2546E"
   adaptive_icon_foreground: "docs/brand/app-icons/innerflare-android-foreground.png"
   adaptive_icon_monochrome: "docs/brand/app-icons/innerflare-android-monochrome.png"

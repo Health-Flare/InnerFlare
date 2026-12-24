@@ -26,6 +26,12 @@ From 1.4.0 on, each release also has a section below.
 
 ## [Unreleased]
 
+### Changed
+- Smoothed the flame in the app icon and logo, so it reads as a flame and not a drop.
+
+### Fixed
+- The dark app icon on iPhone and iPad now uses the system's own dark background instead of a second one of its own.
+
 ## [1.5.1] - 2026-11-20
 
 ### Fixed
