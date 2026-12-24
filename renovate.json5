@@ -20,6 +20,17 @@
   // Give a release a week to get yanked or hotfixed before it reaches a PR.
   minimumReleaseAge: '7 days',
 
+  // Flutter SDK Renovate uses to regenerate pubspec.lock. Must match
+  // FLUTTER_VERSION in .github/workflows/ (scripts/check_flutter_pin.sh fails
+  // CI otherwise). Without it Renovate takes the newest Flutter the lock's
+  // `sdks:` range allows, so lock-file maintenance resolves packages our
+  // pinned Flutter can't (test_api past flutter_test's exact pin, packages
+  // needing a newer Dart) and the F-Droid `--enforce-lockfile` build fails.
+  // Dart comes with Flutter, so no separate `dart` constraint.
+  constraints: {
+    flutter: '3.47.7',
+  },
+
   packageRules: [
     // riverpod / flutter_riverpod / riverpod_annotation / riverpod_generator
     // must move together (they span both dependencies: and

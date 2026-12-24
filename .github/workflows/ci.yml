@@ -48,6 +48,8 @@ jobs:
       # that job's intentionally broad "anything app-related" coverage:
       # Dart code, both platform projects, and dependency/workflow pins.
       release_relevant: ${{ steps.filter.outputs.release_relevant }}
+      # Anything that pins the Flutter SDK (see flutter-pin below).
+      flutter_pin: ${{ steps.filter.outputs.flutter_pin }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -80,6 +82,10 @@ jobs:
               - 'pubspec.lock'
               - 'analysis_options.yaml'
               - '.github/workflows/ci.yml'
+            flutter_pin:
+              - '.github/workflows/**'
+              - 'renovate.json5'
+              - 'scripts/check_flutter_pin.sh'
 
   analyze:
     name: Format & analyze
@@ -215,16 +221,30 @@ jobs:
       - name: Release APK permissions
         run: ./scripts/check_release_permissions.sh build/app/outputs/flutter-apk/app-release.apk
 
+  # FLUTTER_VERSION in every workflow and Renovate's constraints.flutter must
+  # agree, or lock-file maintenance resolves a lock our Flutter can't use.
+  flutter-pin:
+    name: Flutter version pin
+    needs: changes
+    if: needs.changes.outputs.flutter_pin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Workflows and Renovate pin the same Flutter
+        run: ./scripts/check_flutter_pin.sh
+
   required:
     name: CI required
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [analyze, test, android-build, no-network]
+    needs: [analyze, test, android-build, no-network, flutter-pin]
     if: always()
     steps:
       - name: Check required jobs
         run: |
-          for result in "${{ needs.analyze.result }}" "${{ needs.test.result }}" "${{ needs.android-build.result }}" "${{ needs.no-network.result }}"; do
+          for result in "${{ needs.analyze.result }}" "${{ needs.test.result }}" "${{ needs.android-build.result }}" "${{ needs.no-network.result }}" "${{ needs.flutter-pin.result }}"; do
             if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
               echo "A required CI job did not pass."
               exit 1
