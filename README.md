@@ -51,7 +51,18 @@ Full policy: [healthflare.org/inner-flare/privacy](https://healthflare.org/inner
 
 - **iPhone:** [App Store](https://apps.apple.com/app/inner-flare/id6810504084)
 - **Android:** [Google Play](https://play.google.com/store/apps/details?id=org.healthflare.app.innerflare), or the APK from [GitHub Releases](https://github.com/Health-Flare/InnerFlare/releases/latest)
+- **Android, with updates from GitHub:** add `https://github.com/Health-Flare/InnerFlare` in [Obtainium](https://github.com/ImranR98/Obtainium). It picks the APK built for your phone.
 - **F-Droid:** planned
+
+The GitHub and Obtainium APKs are signed with our own key. Google Play signs its copy with a different one, so Android won't update one with the other. To switch, export a backup in the app, uninstall, install the other one, and restore. Uninstalling deletes your data.
+
+To check a GitHub APK is ours, its signing certificate SHA-256 is:
+
+```
+FF:48:10:A9:C8:EE:34:6C:4B:D1:20:24:D3:3F:1E:ED:D3:DB:90:3A:94:0D:FD:66:1A:87:22:D4:84:7A:C4:78
+```
+
+Each release also lists `SHA256SUMS.txt` for the files themselves.
 
 ## Help and feedback
 

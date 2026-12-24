@@ -115,8 +115,9 @@ git push origin v1.0.0
 ```
 
 This triggers the `release-bundle` job, which builds the signed bundle,
-attaches `app-release.aab` and `app-release.apk` to a GitHub Release for that
-tag, and uploads the `.aab` to Play's internal track.
+attaches `app-release.aab`, a universal APK, one APK per ABI and
+`SHA256SUMS.txt` to a GitHub Release for that tag (names and why:
+`docs/deployment/obtainium.md`), and uploads the `.aab` to Play's internal track.
 
 ### Local release builds
 

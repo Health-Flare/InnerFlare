@@ -59,8 +59,9 @@ git tag vX.Y.Z
 git push <remote> vX.Y.Z
 ```
 
-The `release-bundle` job attaches `app-release.aab` and `app-release.apk` to
-a GitHub Release and uploads the `.aab` to Play's internal testing track. The `release-ipa` job signs and uploads the IPA to App
+The `release-bundle` job attaches `app-release.aab`, the APKs
+(`innerflare-vX.Y.Z-universal.apk` plus one per ABI, see `obtainium.md`) and
+`SHA256SUMS.txt` to a GitHub Release and uploads the `.aab` to Play's internal testing track. The `release-ipa` job signs and uploads the IPA to App
 Store Connect. Watch both; a failure in one does not stop the other.
 
 ## 3. Google Play

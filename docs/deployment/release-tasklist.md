@@ -11,6 +11,7 @@ ordered, repeatable steps for shipping any version are in
 |---|---|---|---|
 | Google Play | `.github/workflows/android-release.yml` | Signs on `v*.*.*` tag push and uploads to the internal track (needs `PLAY_SERVICE_ACCOUNT_JSON`) | `docs/deployment/android-release.md` |
 | Apple App Store | `.github/workflows/ios-release.yml` | Working: Apple secrets are configured; signed IPAs uploaded to App Store Connect for v1.0.1 and v1.1.0 | `docs/deployment/ios-release.md` |
+| GitHub releases / Obtainium | `.github/workflows/android-release.yml` (universal + per ABI APKs, checksums) | Live from the first release after this change; Obtainium needs nothing submitted | `docs/deployment/obtainium.md` |
 | F-Droid | none (F-Droid builds from source on its own infra) | Not started, metadata PR to `fdroid/fdroid-data` | `docs/deployment/fdroid/README.md` |
 
 ## Cross-cutting, before any store submission

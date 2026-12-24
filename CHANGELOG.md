@@ -26,6 +26,10 @@ From 1.4.0 on, each release also has a section below.
 
 ## [Unreleased]
 
+### Changed
+
+- GitHub releases now include a smaller APK for each type of phone alongside the one that works everywhere, plus checksums. Obtainium picks the right one on its own.
+
 ## [1.5.1] - 2026-11-20
 
 ### Fixed
