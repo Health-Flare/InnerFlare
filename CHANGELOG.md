@@ -28,6 +28,7 @@ From 1.4.0 on, each release also has a section below.
 
 ### Changed
 - Smoothed the flame in the app icon and logo, so it reads as a flame and not a drop.
+- Made the flame larger in the app icon, so it is easier to spot on your home screen.
 
 ### Fixed
 - The dark app icon on iPhone and iPad now uses the system's own dark background instead of a second one of its own.
