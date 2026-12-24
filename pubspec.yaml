@@ -152,6 +152,9 @@ flutter_launcher_icons:
   adaptive_icon_background: "#D2546E"
   adaptive_icon_foreground: "docs/brand/app-icons/innerflare-android-foreground.png"
   adaptive_icon_monochrome: "docs/brand/app-icons/innerflare-android-monochrome.png"
+  # The brand layers already include the safe-zone padding. The default 16%
+  # inset would pad them twice and shrink the mark.
+  adaptive_icon_foreground_inset: 0
   macos:
     generate: true
     image_path: "docs/brand/app-icons/innerflare-app-icon.png"
