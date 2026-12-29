@@ -14,6 +14,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Least privilege by default; a job that needs more asks for it itself.
+permissions:
+  contents: read
+
+env:
+  # Pinned so a release build is reproducible and a bad stable push can't
+  # land in a signed build unreviewed. Bump deliberately, in one PR, across
+  # ci.yml, android-release.yml and ios-release.yml together.
+  FLUTTER_VERSION: '3.47.7'
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -23,13 +33,27 @@ jobs:
     name: Detect changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # paths-filter lists a PR's changed files through the API on
+    # pull_request events.
+    permissions:
+      contents: read
+      pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
       android: ${{ steps.filter.outputs.android }}
+      # Scope for `no-network`: the one job below with no path gate of its
+      # own, by design (see that job's comment). This exists only so a
+      # docs/metadata-only PR (README, docs/*.md, AGENTS.md, llms.txt,
+      # CODEOWNERS, issue templates...) can skip it too, without touching
+      # that job's intentionally broad "anything app-related" coverage:
+      # Dart code, both platform projects, and dependency/workflow pins.
+      release_relevant: ${{ steps.filter.outputs.release_relevant }}
+      # Anything that pins the Flutter SDK (see flutter-pin below).
+      flutter_pin: ${{ steps.filter.outputs.flutter_pin }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: dorny/paths-filter@v4
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4
         id: filter
         with:
           filters: |
@@ -41,8 +65,6 @@ jobs:
               - 'pubspec.yaml'
               - 'pubspec.lock'
               - 'analysis_options.yaml'
-              - 'scripts/check_no_network_urls.sh'
-              - '.url-scan-ignore'
               - '.github/workflows/ci.yml'
             # Anything that can change what Gradle builds: the Android
             # project itself (Gradle wrapper, AGP/Kotlin plugin versions)
@@ -52,6 +74,18 @@ jobs:
               - 'pubspec.yaml'
               - 'pubspec.lock'
               - '.github/workflows/ci.yml'
+            release_relevant:
+              - 'lib/**'
+              - 'android/**'
+              - 'ios/**'
+              - 'pubspec.yaml'
+              - 'pubspec.lock'
+              - 'analysis_options.yaml'
+              - '.github/workflows/ci.yml'
+            flutter_pin:
+              - '.github/workflows/**'
+              - 'renovate.json5'
+              - 'scripts/check_flutter_pin.sh'
 
   analyze:
     name: Format & analyze
@@ -60,14 +94,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
 
       - name: Generate Riverpod code
         run: dart run build_runner build
@@ -78,8 +113,6 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
-      - name: Offline-only URL scan
-        run: ./scripts/check_no_network_urls.sh
 
   test:
     name: Test
@@ -88,14 +121,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
 
       - name: Generate Riverpod code
         run: dart run build_runner build
@@ -104,7 +138,7 @@ jobs:
         run: flutter test --coverage
 
       - name: Upload coverage report
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: coverage-report
           path: coverage/lcov.info
@@ -121,20 +155,21 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-java@v6
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: '17'
           cache: gradle
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
 
       - name: Generate Riverpod code
         run: dart run build_runner build
@@ -142,19 +177,85 @@ jobs:
       - name: Build debug APK
         run: flutter build apk --debug
 
+  # Inner Flare ships with no network access, and the website and store
+  # listings say so. A permission or network call can arrive from a plugin
+  # bump, a manifest edit, a Gradle change, or any Dart file, so this is
+  # gated on `release_relevant` (lib/, android/, ios/, pubspec.*,
+  # analysis_options.yaml) rather than the narrower `code`/`android`
+  # outputs above — deliberately broader than either, not narrower. It
+  # only skips for genuine docs/metadata-only PRs. It checks the source
+  # first (seconds), then builds an unsigned release APK and reads what it
+  # actually asks for.
+  no-network:
+    name: No network access
+    needs: changes
+    if: needs.changes.outputs.release_relevant == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Network APIs, iOS keys, package allowlist
+        run: ./scripts/check_no_network_code.sh
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - run: flutter pub get --enforce-lockfile
+
+      - name: Generate Riverpod code
+        run: dart run build_runner build
+
+      - name: Build unsigned release APK
+        run: flutter build apk --release -PunsignedRelease=true
+
+      - name: Release APK permissions
+        run: ./scripts/check_release_permissions.sh build/app/outputs/flutter-apk/app-release.apk
+
+  # FLUTTER_VERSION in every workflow and Renovate's constraints.flutter must
+  # agree, or lock-file maintenance resolves a lock our Flutter can't use.
+  flutter-pin:
+    name: Flutter version pin
+    needs: changes
+    if: needs.changes.outputs.flutter_pin == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Workflows and Renovate pin the same Flutter
+        run: ./scripts/check_flutter_pin.sh
+
   required:
     name: CI required
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    needs: [analyze, test, android-build]
+    needs: [analyze, test, android-build, no-network, flutter-pin]
     if: always()
     steps:
       - name: Check required jobs
         run: |
-          for result in "${{ needs.analyze.result }}" "${{ needs.test.result }}" "${{ needs.android-build.result }}"; do
+          for result in "${{ needs.analyze.result }}" "${{ needs.test.result }}" "${{ needs.android-build.result }}" "${{ needs.no-network.result }}" "${{ needs.flutter-pin.result }}"; do
             if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
               echo "A required CI job did not pass."
               exit 1
             fi
           done
-          echo "OK (analyze: ${{ needs.analyze.result }}, test: ${{ needs.test.result }}, android-build: ${{ needs.android-build.result }})"
+          # no-network must run and pass whenever it's relevant (gated on
+          # `release_relevant`, see that job's comment); 'skipped' is only
+          # valid when the PR genuinely didn't touch anything in scope.
+          nn="${{ needs.no-network.result }}"
+          if [ "$nn" != "success" ] && [ "$nn" != "skipped" ]; then
+            echo "No network access must run and pass when it's relevant (got: $nn)."
+            exit 1
+          fi
+          echo "OK (analyze: ${{ needs.analyze.result }}, test: ${{ needs.test.result }}, android-build: ${{ needs.android-build.result }}, no-network: ${{ needs.no-network.result }})"

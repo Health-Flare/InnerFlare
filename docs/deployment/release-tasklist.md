@@ -84,7 +84,54 @@ Copy, version and per-version checklist: `docs/deployment/release-notes/v1.2.1.m
 ## CI/CD summary
 
 - [x] `ci.yml`: format/analyze/URL-scan/test on every push and PR to `main`.
-- [x] `android-release.yml`: debug APK on manual dispatch; signed AAB+APK GitHub Release plus Play internal-track upload on `v*.*.*` tag (upload step needs the `PLAY_SERVICE_ACCOUNT_JSON` secret, not yet set).
+- [x] `android-release.yml`: test-key-signed release-mode APK on manual dispatch (needs the `ANDROID_TEST_*` secrets); signed AAB+APK GitHub Release plus Play internal-track upload on `v*.*.*` tag (upload step needs the `PLAY_SERVICE_ACCOUNT_JSON` secret, not yet set).
 - [x] `ios-release.yml`: simulator build on manual dispatch; signed IPA uploaded to App Store Connect on `v*.*.*` tag (working since v1.0.1). Build numbers must strictly increase per upload.
 - [ ] F-Droid has no CI of ours to build. It clones the tagged commit and builds independently. Our job is just making sure the tag builds cleanly with only what's checked into the repo (no CI-only secrets baked into the app itself, which is already true here).
 - [ ] Once both stores are live, decide whether `v*.*.*` tags should trigger *both* release jobs together (simplest) or whether Android/iOS ever need to ship out of step (e.g. an iOS-only hotfix). If so, consider platform-scoped tags (`android-v1.0.1`, `ios-v1.0.1`) instead. Not needed for v1; revisit if it comes up.
+
+## v1.4.0 (encrypted backups by default, period starts from the whole log)
+
+Copy, version and per-version checklist: `docs/deployment/release-notes/v1.4.0.md`.
+
+- [x] Version bumped to `1.4.0+7`, release notes and store "What's new" written, F-Droid draft points at `v1.4.0`.
+- [ ] Upgrade test from a real 1.3.0 install (schema 8 to 9).
+- [ ] Release build confirmed free of debug-only UI.
+- [ ] `v1.4.0` tag pushed from `main`.
+- [ ] Play: internal testing, then promote to production.
+- [ ] App Store: replace the 1.3.0 build in review with build 7.
+
+## v1.5.0 (brand v2.0 restyle)
+
+Copy, version and per-version checklist: `docs/deployment/release-notes/v1.5.0.md`.
+
+- [x] Version bumped to `1.5.0+8`, release notes and store "What's new"
+      written, F-Droid draft points at `v1.5.0`.
+- [x] Store screenshots and App Store creative videos regenerated against
+      the rebranded app (brand v2.0 PR).
+- [ ] Upgrade test from a real 1.4.0 install (no schema change this
+      release, so this is a lighter check: confirm data, layout and
+      unlock survive, and a 1.4.0 backup still imports).
+- [ ] Release build confirmed free of debug-only UI.
+- [ ] `v1.5.0` tag pushed from `main`.
+- [ ] Play: internal testing, then promote to production.
+- [ ] App Store: confirm the new icon and screenshots on the product page
+      before submitting for review.
+
+## v1.5.1 (hotfix: blank Android launcher icon)
+
+Copy, version and per-version checklist: `docs/deployment/release-notes/v1.5.1.md`.
+
+- [x] Version bumped to `1.5.1+9`, release notes and store "What's new"
+      written, F-Droid draft points at `v1.5.1`.
+- [x] Local gates clean on `main`: `dart format`, `flutter analyze
+      --fatal-infos`, `flutter test` (393 tests), `flutter pub get
+      --enforce-lockfile`.
+- [x] No schema change this release; manual check on a real Android
+      device confirmed the launcher icon now renders correctly (debug
+      build, user-confirmed).
+- [ ] Release build confirmed free of debug-only UI.
+- [ ] `v1.5.1` tag pushed from `main`.
+- [ ] Play: internal testing, confirm the icon shows, promote to
+      production.
+- [ ] App Store: iOS unaffected, no action needed beyond keeping version
+      numbers in sync.
