@@ -32,6 +32,9 @@ From 1.4.0 on, each release also has a section below.
 ### Fixed
 - The dark app icon on iPhone and iPad now uses the system's own dark background instead of a second one of its own.
 
+### Security
+- On iPhone and Android 11 or later, the key that unlocks your data is now held by your phone's own secure storage and only released after your face, fingerprint, or screen lock, so skipping the app's prompt no longer opens your data. Your existing key is moved over the first time you unlock, and kept where it was if that move doesn't finish. On a phone with no screen lock, the unlock screen, dashboard and Settings now say that anyone holding it can open Inner Flare.
+
 ## [1.5.1] - 2026-11-20
 
 ### Fixed
@@ -65,4 +68,3 @@ Some cycle lengths, averages and predictions may change after this update, usual
 
 ### Security
 - Backups are now encrypted by default. Turning encryption off shows a warning that anyone with the file can read it. The backup file is deleted once the share sheet is done with it on phones, and leftover backups from older versions are cleared when the app starts. File names and contents no longer say which app made them, and error messages no longer show technical details. Backups from older versions still import.
-- On iPhone and Android 11 or later, the key that unlocks your data is now held by your phone's own secure storage and only released after your face, fingerprint, or screen lock, so skipping the app's prompt no longer opens your data. Your existing key is moved over the first time you unlock, and kept where it was if that move doesn't finish. On a phone with no screen lock, the unlock screen, dashboard and Settings now say that anyone holding it can open Inner Flare.
