@@ -33,6 +33,8 @@ From 1.4.0 on, each release also has a section below.
 - The dark app icon on iPhone and iPad now uses the system's own dark background instead of a second one of its own.
 
 ### Security
+- The app switcher no longer shows a preview of your data, Android blocks screenshots and screen recording of the app, the lock screen now hides the screen underneath from screen readers and keyboards, "Immediately" locks as soon as you leave the app, Auto-lock now defaults to 1 minute instead of 15 (a timeout you chose yourself is kept), and choosing Never shows a warning.
+- On iPhone and Android 11 or later, the key that unlocks your data is now held by your phone's own secure storage and only released after your face, fingerprint, or screen lock, so skipping the app's prompt no longer opens your data. Your existing key is moved over the first time you unlock, and kept where it was if that move doesn't finish. On a phone with no screen lock, the unlock screen, dashboard and Settings now say that anyone holding it can open Inner Flare.
 - Settings has a new "Erase all data" option. After you unlock with Face ID, fingerprint or your passcode and confirm, it deletes the key that unlocks your data, then your logged days, symptoms, notes and settings, and any backup files left over from exporting, and the app starts over as if just installed. Backups you've already exported aren't affected.
 
 ## [1.5.1] - 2026-11-20
