@@ -21,6 +21,9 @@ class FakeKeyStore implements SecureKeyStore {
   Object? writeError;
   Object? deleteError;
 
+  /// Simulates a store that reports a delete as done but keeps the value.
+  bool ignoreDeletes = false;
+
   /// Lets a test fail only the Nth read (1-based), e.g. the read-back.
   int? failReadNumber;
   Object? failReadError;
@@ -62,7 +65,7 @@ class FakeKeyStore implements SecureKeyStore {
   Future<void> delete(String key) async {
     await _check('delete');
     if (deleteError != null) throw deleteError!;
-    values.remove(key);
+    if (!ignoreDeletes) values.remove(key);
   }
 }
 
@@ -543,6 +546,57 @@ void main() {
         await expectLater(store().delete(), throwsA(isA<PlatformException>()));
       },
     );
+
+    // Erase all data tells the user "Your data is still here" when this
+    // throws, so a throw must always leave a key that opens the data.
+    test('the key never made it into the bound slot, and that slot is '
+        'broken: reports the failure and keeps the only key', () async {
+      unbound.values[_k] = _oldKey;
+      bound.readError = PlatformException(code: 'keystore broken');
+      bound.deleteError = PlatformException(code: 'keystore broken');
+
+      await expectLater(store().delete(), throwsA(isA<PlatformException>()));
+
+      expect(unbound.values[_k], _oldKey);
+      final key = await store().unlock(databaseExists: true);
+      expect(key.passphrase, _oldKey, reason: 'the data still opens');
+    });
+
+    test('the bound key is gone and the old slot was already empty: an error '
+        'clearing the empty slot is not reported as a failed erase', () async {
+      bound.values[_k] = _oldKey;
+      unbound.deleteError = PlatformException(code: 'busy');
+
+      await store().delete();
+      expect(bound.values, isEmpty);
+    });
+
+    test('cannot tell what the old slot holds: stops before deleting '
+        'anything', () async {
+      bound.values[_k] = _oldKey;
+      unbound.readError = PlatformException(code: 'busy');
+
+      await expectLater(store().delete(), throwsA(isA<PlatformException>()));
+      expect(bound.values[_k], _oldKey);
+    });
+
+    test('the old slot says it deleted the key but still has it: reported, '
+        'not trusted', () async {
+      unbound.values[_k] = _oldKey;
+      unbound.ignoreDeletes = true;
+
+      await expectLater(store().delete(), throwsStateError);
+      expect(unbound.values[_k], _oldKey);
+    });
+
+    test('a platform that cannot bind never touches the bound slot', () async {
+      unbound.values[_k] = _oldKey;
+      bound.deleteError = PlatformException(code: 'unsupported');
+
+      await store(bindingSupported: false).delete();
+      expect(unbound.values, isEmpty);
+      expect(bound.calls, isEmpty);
+    });
 
     test('a bound slot that cannot be opened without a screen lock does not '
         'block the erase', () async {

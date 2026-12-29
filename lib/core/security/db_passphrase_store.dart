@@ -153,34 +153,37 @@ class DbPassphraseStore {
 
   /// Deletes the key from both slots, for erasing all data.
   ///
-  /// Tries both slots even if one fails, then rethrows the first failure.
-  /// One exception: on a phone with no screen lock the bound slot can't
-  /// even be opened (and its key can't be released without a screen
-  /// lock), so a failure there is logged rather than blocking the erase.
+  /// If this throws, the data still opens: callers tell the user "Your data
+  /// is still here", so it must never throw with the only key already gone.
+  /// That decides the order. An unbound key, when there is one, is the one
+  /// the file was made with (see the class comment), so it goes last, after
+  /// the bound slot is known to be clear. When there isn't one, the bound
+  /// copy is the only key, and once that's gone the erase has worked
+  /// whatever the empty unbound slot says.
+  ///
+  /// On a phone with no screen lock the bound slot can't even be opened
+  /// (and its key can't be released without a screen lock), so a failure
+  /// there is logged rather than blocking the erase. Platforms that can't
+  /// bind never wrote to it, so it isn't touched.
   Future<void> delete() async {
-    Object? firstError;
-    StackTrace? firstStack;
+    final hadUnbound = await _unbound.read(key) != null;
 
-    try {
-      await _unbound.delete(key);
-    } catch (e, s) {
-      firstError = e;
-      firstStack = s;
-    }
-
-    try {
-      await _bound.delete(key);
-    } catch (e, s) {
-      if (await _phoneHasNoScreenLock()) {
+    if (await _keyBinding.isSupported()) {
+      try {
+        await _bound.delete(key);
+      } catch (e) {
+        if (!await _phoneHasNoScreenLock()) rethrow;
         debugPrint('Bound key slot not reachable without a screen lock: $e');
-      } else {
-        firstError ??= e;
-        firstStack ??= s;
       }
     }
 
-    if (firstError != null) {
-      Error.throwWithStackTrace(firstError, firstStack!);
+    if (!hadUnbound) return;
+    await _unbound.delete(key);
+    // Checked rather than trusted: the erase is only safe to carry on with
+    // once the key is really gone. (Not done for the bound slot, where a
+    // read would show the OS prompt.)
+    if (await _unbound.read(key) != null) {
+      throw StateError('The database key is still in secure storage.');
     }
   }
 
