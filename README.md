@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/images/Inner%20Flare%20Logo%20512.png" alt="Inner Flare" width="120">
+  <img src="assets/images/brand/innerflare-app-icon.png" alt="Inner Flare" width="120">
 </p>
 
 <h1 align="center">Inner Flare</h1>
@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://apps.apple.com/app/inner-flare/id6810504084">App Store</a> ·
   <a href="https://play.google.com/store/apps/details?id=org.healthflare.app.innerflare">Google Play</a> ·
   <a href="https://github.com/Health-Flare/InnerFlare/releases/latest">Latest release</a> ·
   <a href="https://healthflare.org/inner-flare/">healthflare.org/inner-flare</a>
@@ -48,8 +49,8 @@ Full policy: [healthflare.org/inner-flare/privacy](https://healthflare.org/inner
 
 ## Get it
 
+- **iPhone:** [App Store](https://apps.apple.com/app/inner-flare/id6810504084)
 - **Android:** [Google Play](https://play.google.com/store/apps/details?id=org.healthflare.app.innerflare), or the APK from [GitHub Releases](https://github.com/Health-Flare/InnerFlare/releases/latest)
-- **iPhone:** in App Store review
 - **F-Droid:** planned
 
 ## Help and feedback
@@ -68,6 +69,10 @@ Contributions are welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md) for the
 Built with Flutter, Riverpod, and SQLCipher.
 
 Inner Flare is part of [Health Flare](https://github.com/Health-Flare/app), a family of privacy-first health apps.
+
+## Contributors
+
+Not every contribution is code. People who test, report bugs, review wording, or design are credited by hand in [CONTRIBUTORS.md](CONTRIBUTORS.md). Code authors are in [GitHub's contributor list](https://github.com/Health-Flare/InnerFlare/graphs/contributors).
 
 ## License
 
