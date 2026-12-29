@@ -71,8 +71,9 @@ class SceneDelegate: FlutterSceneDelegate {
   }
 }
 
-/// The deep teal gradient from AppLockScreen and AppUnlockScreen
-/// (0xFF17272C to 0xFF0B1416), with nothing on it.
+/// The dark gradient from AppLockScreen and AppUnlockScreen (AppColors.ink
+/// to AppColors.inkDeep), with nothing on it. Checked against the theme by
+/// test/unit/security/privacy_cover_colours_test.dart.
 private class PrivacyCoverView: UIView {
   override class var layerClass: AnyClass { CAGradientLayer.self }
 
@@ -80,8 +81,8 @@ private class PrivacyCoverView: UIView {
     super.init(frame: frame)
     guard let gradient = layer as? CAGradientLayer else { return }
     gradient.colors = [
-      UIColor(red: 0x17 / 255.0, green: 0x27 / 255.0, blue: 0x2C / 255.0, alpha: 1).cgColor,
-      UIColor(red: 0x0B / 255.0, green: 0x14 / 255.0, blue: 0x16 / 255.0, alpha: 1).cgColor,
+      UIColor(red: 0x22 / 255.0, green: 0x1C / 255.0, blue: 0x18 / 255.0, alpha: 1).cgColor,
+      UIColor(red: 0x0F / 255.0, green: 0x0C / 255.0, blue: 0x0A / 255.0, alpha: 1).cgColor,
     ]
     gradient.startPoint = CGPoint(x: 0.5, y: 0)
     gradient.endPoint = CGPoint(x: 0.5, y: 1)
