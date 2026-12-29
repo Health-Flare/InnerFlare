@@ -109,7 +109,7 @@ class AppUnlockScreen extends StatelessWidget {
                       noScreenLockWarning,
                       key: Key('unlock_no_screen_lock_warning'),
                       style: TextStyle(
-                        color: AppColors.softOrange,
+                        color: AppColors.amber,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),

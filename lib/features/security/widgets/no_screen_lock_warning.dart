@@ -27,14 +27,12 @@ class NoScreenLockWarning extends ConsumerWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: AppColors.emberOrange.withValues(alpha: 0.4),
-          ),
+          border: Border.all(color: AppColors.rose.withValues(alpha: 0.4)),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(Icons.lock_open_rounded, color: AppColors.emberOrange),
+            const Icon(Icons.lock_open_rounded, color: AppColors.rose),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
