@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:inner_flare/models/lock_timeout.dart';
 import 'package:inner_flare/models/quick_stat.dart';
 import 'package:inner_flare/models/tracked_symptom.dart';
 import 'package:sqflite_common/sqlite_api.dart';
@@ -223,32 +222,28 @@ Future<void> onUpgrade(Database db, int oldVersion, int newVersion) async {
     await _addPeriodDayOverrideColumn(db);
   }
   if (oldVersion < 10) {
-    await _moveOldDefaultLockTimeout(db);
+    await _keepOldDefaultLockTimeout(db);
   }
 }
 
-/// Issue #90: the default idle-lock timeout went from 15 minutes to 1.
-///
-/// Up to schema 9, accepting the first-run statement saved the default
-/// (15) into `lock_timeout_minutes`, so a saved 15 can't be told apart
-/// from someone who never opened Auto-lock. Treat it as never chosen and
-/// move it to the new default; every other saved value (including NULL,
-/// which means "Never") was a real choice and is left alone. Someone who
-/// really wanted 15 can pick it again, and it sticks from then on.
-/// Skipped if the table is missing (partial test fixtures).
-Future<void> _moveOldDefaultLockTimeout(Database db) async {
+/// The default idle-lock timeout went from 15 minutes to 1, for new
+/// installs only: an update never changes how long someone's app stays
+/// open. Every saved value is left alone. Someone with nothing saved was
+/// getting the old default of 15 from code, so it is saved for them here,
+/// or they would drop to 1. Skipped if the table is missing (partial test
+/// fixtures).
+Future<void> _keepOldDefaultLockTimeout(Database db) async {
   final tables = await db.rawQuery(
     "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
     [securitySettingsTable],
   );
   if (tables.isEmpty) return;
 
-  await db.update(
-    securitySettingsTable,
-    {'lock_timeout_minutes': LockTimeout.defaultValue.storedMinutes},
-    where: 'lock_timeout_minutes = ?',
-    whereArgs: [15],
-  );
+  await db.insert(securitySettingsTable, {
+    'id': 0,
+    'lock_timeout_minutes': 15,
+    'disclaimer_acknowledged': 0,
+  }, conflictAlgorithm: ConflictAlgorithm.ignore);
 }
 
 /// Adds [cycle_day_logs.period_day_override] (issue #103): the user's own
