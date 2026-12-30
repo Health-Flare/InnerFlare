@@ -44,11 +44,11 @@ void main() {
     expect(await repository.getLockTimeout(), LockTimeout.after15Minutes);
   });
 
-  group('upgrading from schema 9 (issue #90: default moved to 1 minute)', () {
-    /// A schema 9 `security_settings` row as the old code left it. On
-    /// schema 9, accepting the disclaimer stored the then-default of 15
-    /// minutes, so 15 is the only value that can't be told apart from
-    /// "never chosen".
+  group('upgrading from schema 9 (1 minute is for new installs only)', () {
+    /// A schema 9 `security_settings` row as the old code left it.
+    /// Accepting the first-run statement stored the default of 15. No row
+    /// means the user never accepted it or changed Auto-lock, so the app
+    /// was using 15 without having saved it.
     Future<SecuritySettingsRepository> upgradeFrom9({
       required bool hasRow,
       int? storedMinutes,
@@ -76,28 +76,28 @@ void main() {
       return SecuritySettingsRepository(db);
     }
 
-    test('no saved row gets the new default', () async {
+    test('no saved row keeps the 15 minutes they had, including after the '
+        'first-run statement is accepted', () async {
       final repository = await upgradeFrom9(hasRow: false);
-      expect(await repository.getLockTimeout(), LockTimeout.after1Minute);
-    });
+      expect(await repository.getLockTimeout(), LockTimeout.after15Minutes);
+      expect(await repository.getDisclaimerAcknowledged(), isFalse);
 
-    test('the old default of 15 minutes moves to the new default', () async {
-      final repository = await upgradeFrom9(hasRow: true, storedMinutes: 15);
-      expect(await repository.getLockTimeout(), LockTimeout.after1Minute);
-    });
-
-    test('choosing 15 minutes again after the upgrade sticks', () async {
-      final repository = await upgradeFrom9(hasRow: true, storedMinutes: 15);
-      await repository.setLockTimeout(LockTimeout.after15Minutes);
       await repository.setDisclaimerAcknowledged();
       expect(await repository.getLockTimeout(), LockTimeout.after15Minutes);
     });
 
-    // Regression guards: every other stored value was a real choice.
+    test('someone who picks 1 minute after the upgrade gets it', () async {
+      final repository = await upgradeFrom9(hasRow: false);
+      await repository.setLockTimeout(LockTimeout.after1Minute);
+      expect(await repository.getLockTimeout(), LockTimeout.after1Minute);
+    });
+
+    // Whatever was saved stays, 15 minutes included.
     for (final kept in [
       LockTimeout.immediately,
       LockTimeout.after1Minute,
       LockTimeout.after5Minutes,
+      LockTimeout.after15Minutes,
       LockTimeout.after30Minutes,
       LockTimeout.after1Hour,
       LockTimeout.never,

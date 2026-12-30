@@ -3,19 +3,13 @@ Feature: Idle app lock
   I want the app to re-lock itself if I've left it backgrounded for a while
   So that my data isn't readily viewable if I set my phone down and walk away
 
-  # Default decided 2026-10-05 (issues #90, #91): 1 minute, down from 15.
-  # A cycle tracker is often on a shared or borrowed phone, and 15 minutes
-  # left the app open to whoever picked the phone up next. A timeout the
-  # user picked themselves is kept.
-  #
-  # Before this change, accepting the first-run statement saved the old
-  # default of 15 minutes, so a saved "15 minutes" can't be told apart
-  # from a real choice. It is treated as "never chosen" and moves to the
-  # new default; anyone who wants 15 minutes back can pick it again.
+  # Decided 2026-12-29 (issues #90, #91): new installs start at 1 minute.
+  # Anyone who already has the app keeps the timeout they have, including
+  # the old default of 15 minutes. An update never changes it.
 
   Background:
     Given the user has unlocked the app once this session
-    And the idle-lock timeout is set to its default of 1 minute
+    And the idle-lock timeout is set to 1 minute, the default for a new install
 
   Scenario: A brief interruption does not re-lock the app
     Given the app is backgrounded
@@ -60,22 +54,20 @@ Feature: Idle app lock
     And the choice persists per-device across app restarts, same as
       dashboard card layout, never synced
 
-  Scenario: Someone who never chose a timeout gets the new default after updating
+  Scenario: A new install starts at 1 minute
+    Given the user has just installed the app
+    When they open the Auto-lock page
+    Then the idle-lock timeout is 1 minute
+
+  Scenario: Updating keeps 15 minutes for someone who never chose a timeout
     Given the user installed an earlier version and never changed Auto-lock
     When they update the app
-    Then the idle-lock timeout is 1 minute
+    Then the idle-lock timeout is still 15 minutes
 
-  Scenario: A timeout the user chose is kept after updating
-    Given the user chose an idle-lock timeout of 5 minutes, 30 minutes,
-      1 hour, Immediately, 1 minute or Never in an earlier version
+  Scenario: Updating keeps a timeout the user chose
+    Given the user chose an idle-lock timeout in an earlier version
     When they update the app
     Then the idle-lock timeout is the one they chose
-
-  Scenario: A saved 15 minutes from an earlier version moves to the new default
-    Given an earlier version had saved an idle-lock timeout of 15 minutes
-    When the user updates the app
-    Then the idle-lock timeout is 1 minute
-    And if they choose 15 minutes again, it stays 15 minutes from then on
 
   Scenario: A shorter configured timeout re-locks sooner
     Given the user has set the idle-lock timeout to 5 minutes
