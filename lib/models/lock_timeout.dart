@@ -11,7 +11,9 @@ enum LockTimeout {
   after1Hour,
   never;
 
-  static const defaultValue = LockTimeout.after15Minutes;
+  /// For new installs. It was 15 minutes before issue #90, and people who
+  /// had the app then keep 15; see schema 10 in `onUpgrade`.
+  static const defaultValue = LockTimeout.after1Minute;
 
   String get label => switch (this) {
     LockTimeout.immediately => 'Immediately',
