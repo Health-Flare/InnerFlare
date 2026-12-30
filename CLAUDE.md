@@ -8,6 +8,8 @@ See `BRIEF.md` for the product/technical brief this project started from. Note t
 
 > **Status:** scaffolded (`pubspec.yaml`, `lib/`, `test/` all exist). The structure and workflow below describe the current shape of the project, not just a target.
 
+> **Read [docs/working-here.md](docs/working-here.md) first.** It has the rules for specs, tests, people's data and pull requests. This file covers architecture and code patterns.
+
 ## Quick Start Commands
 
 ```bash
@@ -76,7 +78,7 @@ integration_test/         # E2E tests
 ### Feature File → Test → Code → Validation
 
 1. **Specify behavior** in `docs/features/*.feature` (Gherkin format)
-2. **Write failing tests** that implement the scenarios
+2. **Write failing tests** that implement the scenarios, but only for scenarios not tagged `@unverified` (`bash scripts/unverified_specs.sh`)
 3. **Implement the feature** in `lib/`
 4. **Validate** by running tests and ensuring they pass
 
