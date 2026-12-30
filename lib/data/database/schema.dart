@@ -7,7 +7,7 @@ import 'package:sqflite_common/sqlite_api.dart';
 /// Bumped whenever the schema changes; every bump needs a matching branch
 /// in [onUpgrade] so exported backups from older versions still import
 /// cleanly (see BRIEF.md §4.2).
-const int schemaVersion = 9;
+const int schemaVersion = 10;
 
 const String cycleDayLogsTable = 'cycle_day_logs';
 
@@ -221,6 +221,29 @@ Future<void> onUpgrade(Database db, int oldVersion, int newVersion) async {
   if (oldVersion < 9) {
     await _addPeriodDayOverrideColumn(db);
   }
+  if (oldVersion < 10) {
+    await _keepOldDefaultLockTimeout(db);
+  }
+}
+
+/// The default idle-lock timeout went from 15 minutes to 1, for new
+/// installs only: an update never changes how long someone's app stays
+/// open. Every saved value is left alone. Someone with nothing saved was
+/// getting the old default of 15 from code, so it is saved for them here,
+/// or they would drop to 1. Skipped if the table is missing (partial test
+/// fixtures).
+Future<void> _keepOldDefaultLockTimeout(Database db) async {
+  final tables = await db.rawQuery(
+    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+    [securitySettingsTable],
+  );
+  if (tables.isEmpty) return;
+
+  await db.insert(securitySettingsTable, {
+    'id': 0,
+    'lock_timeout_minutes': 15,
+    'disclaimer_acknowledged': 0,
+  }, conflictAlgorithm: ConflictAlgorithm.ignore);
 }
 
 /// Adds [cycle_day_logs.period_day_override] (issue #103): the user's own

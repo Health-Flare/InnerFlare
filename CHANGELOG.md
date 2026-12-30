@@ -32,6 +32,9 @@ From 1.4.0 on, each release also has a section below.
 ### Fixed
 - The dark app icon on iPhone and iPad now uses the system's own dark background instead of a second one of its own.
 
+### Security
+- The app switcher no longer shows a preview of your data, Android blocks screenshots and screen recording of the app, the lock screen now hides the screen underneath from screen readers and keyboards, "Immediately" locks as soon as you leave the app, Auto-lock starts at 1 minute on new installs (if you already have the app, yours stays as it is), and choosing Never shows a warning.
+
 ## [1.5.1] - 2026-11-20
 
 ### Fixed
