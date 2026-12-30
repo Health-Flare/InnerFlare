@@ -11,9 +11,8 @@ enum LockTimeout {
   after1Hour,
   never;
 
-  /// For anyone who hasn't chosen a timeout. 1 minute since issue #90
-  /// (was 15): a cycle tracker is often on a shared or borrowed phone.
-  /// Schema 10 moves a saved 15 to this too; see `onUpgrade`.
+  /// For new installs. It was 15 minutes before issue #90, and people who
+  /// had the app then keep 15; see schema 10 in `onUpgrade`.
   static const defaultValue = LockTimeout.after1Minute;
 
   String get label => switch (this) {

@@ -23,7 +23,7 @@ void main() {
       expect(LockTimeout.fromStoredMinutes(9999), LockTimeout.defaultValue);
     });
 
-    test('the default for someone who never chose a timeout is 1 minute '
+    test('the default for a new install is 1 minute '
         '(issue #90)', () {
       expect(LockTimeout.defaultValue, LockTimeout.after1Minute);
     });
