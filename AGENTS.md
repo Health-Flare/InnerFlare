@@ -8,9 +8,15 @@ tools look for by default; it just points here rather than duplicating the conte
 
 For a one-page map of the project before diving into `CLAUDE.md`, see [`llms.txt`](llms.txt).
 
-Two rules worth repeating because they're easy to miss skimming a diff:
+Read [`docs/working-here.md`](docs/working-here.md) before changing anything. It covers specs,
+tests, people's data and pull requests. `bash scripts/verify.sh` runs the checks CI runs.
+
+Rules worth repeating because they're easy to miss skimming a diff:
 
 - This app is **fully offline**: no network calls of any kind, not even opt-in ones. Don't add
   one without discussing it first (see `scripts/check_no_network_code.sh`).
 - Behavior changes start in `docs/features/*.feature` (Gherkin). Update the relevant feature
   file as part of the change, not after.
+- Never build from a scenario tagged `@unverified`, and never remove that tag yourself. It means
+  no person has agreed to it yet.
+- Open draft PRs. A person merges and releases.

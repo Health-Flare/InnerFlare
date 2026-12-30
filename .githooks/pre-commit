@@ -3,6 +3,11 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# Git sets these for hooks. In a worktree they make the flutter tool read
+# this repo as its own checkout and report version 0.0.0-unknown, which
+# breaks `pub get` whenever packages need resolving again.
+unset GIT_DIR GIT_WORK_TREE
+
 if ! command -v flutter >/dev/null 2>&1; then
   echo "pre-commit: 'flutter' not found on PATH. Install Flutter, or run 'git commit --no-verify' to skip this check." >&2
   exit 1

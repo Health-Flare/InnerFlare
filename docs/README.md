@@ -7,6 +7,7 @@ product brief. Everything below is secondary.
 
 ## Day-to-day development
 
+- [working-here.md](working-here.md): the rules for making a change, for people and agents
 - [development.md](development.md) — build, test, and ship workflow; start here for setup
 - [features/](features/) — Gherkin `.feature` files, the source of truth for app behavior
 
