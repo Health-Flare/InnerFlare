@@ -23,6 +23,7 @@ class CycleInsights {
     required this.averageCycleLength,
     required this.variability,
     required this.isIrregular,
+    required this.hasPartLoggedPeriod,
     this.nextPeriodStart,
     this.periodRange,
     this.fertileWindow,
@@ -51,6 +52,11 @@ class CycleInsights {
   /// rather than presenting the average as if cycles were perfectly
   /// regular.
   final bool isIrregular;
+
+  /// Whether any period behind [averageCycleLength] has unlogged days in
+  /// the middle and counts as one only under the 8-day rule (issue #160).
+  /// Those people's figures moved when the rule changed, so Insights says so.
+  final bool hasPartLoggedPeriod;
 
   final DateTime? nextPeriodStart;
   final PredictedPeriodRange? periodRange;
@@ -89,7 +95,15 @@ Future<CycleInsights> cycleInsights(Ref ref) async {
           averageCycleLength: average,
         );
 
+  // N cycle lengths come from the last N + 1 period starts.
+  final startsInAverage = periodStarts.reversed
+      .take(defaultCycleHistoryWindow + 1)
+      .map(dateOnly)
+      .toSet();
+  final partLogged = await repository.getPartLoggedPeriodStartDates();
+
   return CycleInsights(
+    hasPartLoggedPeriod: partLogged.any(startsInAverage.contains),
     periodStartsLogged: periodStarts.length,
     cycleLengths: lengths,
     averageCycleLength: average,

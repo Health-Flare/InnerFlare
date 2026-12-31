@@ -27,10 +27,10 @@ From 1.4.0 on, each release also has a section below.
 ## [Unreleased]
 
 ### Changed
+- Changed how a period with unlogged days counts. Any flow in the first 8 days is now the same period, even if you only logged the first and last day. Before, a gap of two or more days made it count as two periods, which made your average cycle look too short and put the predicted next period and fertile window on the wrong dates. If this applies to you, those figures will change after you update, and a note on Insights says so. "Days since last period" can change too. Nothing you logged is changed.
 - Smoothed the flame in the app icon and logo, so it reads as a flame and not a drop.
 
 ### Fixed
-- A period you logged only in part, such as its first and last day, no longer counts as two periods. Average cycle length, the predicted next period and the fertile window are now right for those cycles.
 - The dark app icon on iPhone and iPad now uses the system's own dark background instead of a second one of its own.
 
 ## [1.5.1] - 2026-11-20

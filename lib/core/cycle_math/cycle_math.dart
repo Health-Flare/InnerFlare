@@ -99,7 +99,27 @@ List<DateTime> periodStartsFromFlowLog(Map<DateTime, PeriodFlow> flowByDate) {
 /// Versions up to 1.5.1 counted each of these as two or more periods, so
 /// these are the people whose averages and predictions moved (issue #160).
 List<DateTime> partLoggedPeriodStarts(Map<DateTime, PeriodFlow> flowByDate) {
-  return const [];
+  final flowByDay = <DateTime, PeriodFlow>{
+    for (final entry in flowByDate.entries) dateOnly(entry.key): entry.value,
+  };
+
+  bool hasRealFlowAfterGap(List<DateTime> days) {
+    var gapSeen = false;
+    for (var i = 1; i < days.length; i++) {
+      gapSeen |=
+          daysBetween(days[i - 1], days[i]) >
+          maxDaysWithoutFlowInsidePeriod + 1;
+      if (gapSeen && flowByDay[days[i]] != PeriodFlow.spotting) return true;
+    }
+    return false;
+  }
+
+  // Past day 8 an episode only continues over a gap the old rule allowed,
+  // so every wider gap found here is one the 8-day rule bridged.
+  return [
+    for (final episode in _bleedingEpisodes(flowByDate))
+      if (hasRealFlowAfterGap(episode.days)) ?episode.start,
+  ];
 }
 
 /// The flow log the period rule should see once the user's own choices
