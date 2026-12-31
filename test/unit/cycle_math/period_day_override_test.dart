@@ -109,15 +109,11 @@ void main() {
     });
 
     test('a day marked off in the middle counts as a day without flow', () {
-      // 1, 2 flow; 3 and 4 marked off; 5 flow: two days without a period
-      // day, so 5 starts a new period.
-      expect(
-        _starts(
-          {_d(1): _m, _d(2): _m, _d(3): _l, _d(4): _l, _d(5): _m},
-          {_d(3): false, _d(4): false},
-        ),
-        [_d(1), _d(5)],
-      );
+      // Flow on 1 to 11. With 9 and 10 marked off, two days without a
+      // period day after day 8 end the period, so 11 starts a new one.
+      final flows = {for (var day = 1; day <= 11; day++) _d(day): _m};
+      expect(_starts(flows), [_d(1)]);
+      expect(_starts(flows, {_d(9): false, _d(10): false}), [_d(1), _d(11)]);
     });
 
     test('no choices gives exactly the #101 rule', () {
@@ -150,6 +146,10 @@ void main() {
 
     test('the unlogged gap day inside a period is not itself a period day', () {
       expect(periodDaysFromFlowLog({_d(1): _m, _d(3): _m}), {_d(1), _d(3)});
+    });
+
+    test('first and last day only: both count, nothing is filled in', () {
+      expect(periodDaysFromFlowLog({_d(1): _m, _d(5): _s}), {_d(1), _d(5)});
     });
 
     test('separate episodes are judged separately', () {
