@@ -124,17 +124,19 @@ const List<EstimateExplanation> estimateExplanations = [
     method:
         'The number of days between each period start you log. A period '
         'starts on its first day of light, medium or heavy flow. Spotting '
-        'counts as part of a period but never starts one, and one day '
-        'without flow in the middle of a period does not split it. If you '
-        'switch "Period day" on or off for a day on the log screen, your '
+        'counts as part of a period but never starts one. Any flow in the '
+        'first 8 days counts as the same period, even if you did not log '
+        'the days in between. After that, two days without flow end it. If '
+        'you switch "Period day" on or off for a day on the log screen, your '
         'choice is used instead of this rule for that day. The '
         'average uses your last 6 cycles; variability is how far those '
         'cycles spread around the average (standard deviation).',
     evidence:
         'These come only from your own logged dates. A cycle is counted '
         'from the first day of bleeding in one cycle to the first day of '
-        'the next. Large studies count bleeding, not spotting, when '
-        'measuring periods. Cycle lengths differ between people and from '
+        'the next. Bleeding for up to 8 days in a row is normal. Large '
+        'studies count bleeding, not spotting, when measuring periods. '
+        'Cycle lengths differ between people and from '
         'cycle to cycle, which is why the app shows variability next to '
         'the average rather than the average alone.',
     sources: [owhMenstrualCycle, figo2023, bull2019],
