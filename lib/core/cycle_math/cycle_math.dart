@@ -24,38 +24,102 @@ int daysBetween(DateTime from, DateTime to) {
 /// to log a single day mid-period should not get a 3-day "cycle".
 const int maxDaysWithoutFlowInsidePeriod = 1;
 
-/// Every period start in [flowByDate], oldest first, worked out from the
-/// whole log at once, so the answer never depends on the order days were
-/// saved in (issue #101, docs/features/log.feature).
-///
-/// Flow days (spotting included) separated by at most
-/// [maxDaysWithoutFlowInsidePeriod] days without flow belong to one
-/// bleeding episode. The episode's period start, cycle day 1, is its first
-/// day of light, medium or heavy flow, following the clinical convention
-/// that a cycle runs from the first day of bleeding, not spotting
-/// (FIGO 2023; Bull et al. 2019). An episode of spotting alone starts no
-/// period.
-List<DateTime> periodStartsFromFlowLog(Map<DateTime, PeriodFlow> flowByDate) {
+/// How many days from its start (day 1) a period can be part-logged and
+/// still count as one: flow on day 1 to day 8 is the same period however
+/// many days between are missing (issue #160). Eight days is the longest
+/// normal period in the FIGO definitions (FIGO 2023); see
+/// lib/core/citations/medical_sources.dart.
+const int maxPartLoggedPeriodDays = 8;
+
+/// Whether flow on [day] continues the period or bleeding episode whose
+/// latest flow day is [previousFlowDay]. [periodStart] is that episode's
+/// first day of real flow, or null while it is only spotting. The one rule
+/// every function below groups days with.
+bool _continuesEpisode({
+  required DateTime day,
+  required DateTime previousFlowDay,
+  required DateTime? periodStart,
+}) {
+  if (daysBetween(previousFlowDay, day) <= maxDaysWithoutFlowInsidePeriod + 1) {
+    return true;
+  }
+  return periodStart != null &&
+      daysBetween(periodStart, day) < maxPartLoggedPeriodDays;
+}
+
+/// One run of flow days that belong together, oldest first. [start] is its
+/// first day of real flow, or null if it is spotting alone.
+class _BleedingEpisode {
+  final List<DateTime> days = [];
+  DateTime? start;
+}
+
+/// Groups every flow day (spotting included) into bleeding episodes,
+/// oldest first.
+List<_BleedingEpisode> _bleedingEpisodes(Map<DateTime, PeriodFlow> flowByDate) {
   final flowByDay = <DateTime, PeriodFlow>{
     for (final entry in flowByDate.entries) dateOnly(entry.key): entry.value,
   };
   final days = flowByDay.keys.toList()..sort();
 
-  final starts = <DateTime>[];
-  DateTime? previousFlowDay;
-  var episodeHasStart = false;
+  final episodes = <_BleedingEpisode>[];
   for (final day in days) {
-    final newEpisode =
-        previousFlowDay == null ||
-        daysBetween(previousFlowDay, day) > maxDaysWithoutFlowInsidePeriod + 1;
-    if (newEpisode) episodeHasStart = false;
-    if (!episodeHasStart && flowByDay[day] != PeriodFlow.spotting) {
-      starts.add(day);
-      episodeHasStart = true;
+    if (episodes.isEmpty ||
+        !_continuesEpisode(
+          day: day,
+          previousFlowDay: episodes.last.days.last,
+          periodStart: episodes.last.start,
+        )) {
+      episodes.add(_BleedingEpisode());
     }
-    previousFlowDay = day;
+    final episode = episodes.last..days.add(day);
+    if (flowByDay[day] != PeriodFlow.spotting) episode.start ??= day;
   }
-  return starts;
+  return episodes;
+}
+
+/// Every period start in [flowByDate], oldest first, worked out from the
+/// whole log at once, so the answer never depends on the order days were
+/// saved in (issue #101, docs/features/log.feature).
+///
+/// Flow days (spotting included) separated by at most
+/// [maxDaysWithoutFlowInsidePeriod] days without flow, or falling within
+/// [maxPartLoggedPeriodDays] of the period start, belong to one bleeding
+/// episode. The episode's period start, cycle day 1, is its first day of
+/// light, medium or heavy flow, following the clinical convention that a
+/// cycle runs from the first day of bleeding, not spotting (FIGO 2023;
+/// Bull et al. 2019). An episode of spotting alone starts no period.
+List<DateTime> periodStartsFromFlowLog(Map<DateTime, PeriodFlow> flowByDate) {
+  return [for (final episode in _bleedingEpisodes(flowByDate)) ?episode.start];
+}
+
+/// The starts of periods in [flowByDate] that count as one only because of
+/// [maxPartLoggedPeriodDays], oldest first: light, medium or heavy flow
+/// after more than [maxDaysWithoutFlowInsidePeriod] days without any.
+/// Versions up to 1.5.1 counted each of these as two or more periods, so
+/// these are the people whose averages and predictions moved (issue #160).
+List<DateTime> partLoggedPeriodStarts(Map<DateTime, PeriodFlow> flowByDate) {
+  final flowByDay = <DateTime, PeriodFlow>{
+    for (final entry in flowByDate.entries) dateOnly(entry.key): entry.value,
+  };
+
+  bool hasRealFlowAfterGap(List<DateTime> days) {
+    var gapSeen = false;
+    for (var i = 1; i < days.length; i++) {
+      gapSeen |=
+          daysBetween(days[i - 1], days[i]) >
+          maxDaysWithoutFlowInsidePeriod + 1;
+      if (gapSeen && flowByDay[days[i]] != PeriodFlow.spotting) return true;
+    }
+    return false;
+  }
+
+  // Past day 8 an episode only continues over a gap the old rule allowed,
+  // so every wider gap found here is one the 8-day rule bridged.
+  return [
+    for (final episode in _bleedingEpisodes(flowByDate))
+      if (hasRealFlowAfterGap(episode.days)) ?episode.start,
+  ];
 }
 
 /// The flow log the period rule should see once the user's own choices
@@ -95,30 +159,10 @@ Map<DateTime, PeriodFlow> effectivePeriodFlowLog({
 /// counts, spotting alone doesn't). Same grouping as
 /// [periodStartsFromFlowLog].
 Set<DateTime> periodDaysFromFlowLog(Map<DateTime, PeriodFlow> flowByDate) {
-  final flowByDay = <DateTime, PeriodFlow>{
-    for (final entry in flowByDate.entries) dateOnly(entry.key): entry.value,
+  return {
+    for (final episode in _bleedingEpisodes(flowByDate))
+      if (episode.start != null) ...episode.days,
   };
-  final days = flowByDay.keys.toList()..sort();
-
-  final periodDays = <DateTime>{};
-  var episode = <DateTime>[];
-  var episodeHasStart = false;
-  void closeEpisode() {
-    if (episodeHasStart) periodDays.addAll(episode);
-    episode = [];
-    episodeHasStart = false;
-  }
-
-  for (final day in days) {
-    if (episode.isNotEmpty &&
-        daysBetween(episode.last, day) > maxDaysWithoutFlowInsidePeriod + 1) {
-      closeEpisode();
-    }
-    episode.add(day);
-    if (flowByDay[day] != PeriodFlow.spotting) episodeHasStart = true;
-  }
-  closeEpisode();
-  return periodDays;
 }
 
 /// What a day counts as from its own flow alone, with no choice made:
@@ -300,11 +344,11 @@ enum PeriodReferencePoint { start, end }
 
 /// The last day of period flow (spotting included) in the bleeding
 /// episode that begins at [lastPeriodStart], walking forward through
-/// [datesWithPeriodFlow]. A gap of up to [maxDaysWithoutFlowInsidePeriod]
-/// days without flow is stepped over, the same rule
-/// [periodStartsFromFlowLog] uses, so one forgotten day doesn't end the
-/// period early. A longer gap stops the walk, so an unrelated later
-/// logged day (e.g. the start of a *different* period) is never swept in.
+/// [datesWithPeriodFlow] with the same rule [periodStartsFromFlowLog]
+/// uses, so a forgotten day, or a period logged by its first and last day
+/// only, doesn't end early. The first day that rule leaves out stops the
+/// walk, so an unrelated later logged day (e.g. the start of a *different*
+/// period) is never swept in.
 ///
 /// A period still being logged today has no fixed "end" yet. Flow logged
 /// for today keeps this walking forward one more day, landing on today
@@ -314,19 +358,20 @@ DateTime lastLoggedPeriodEndDate({
   required DateTime lastPeriodStart,
   required Set<DateTime> datesWithPeriodFlow,
 }) {
-  final flowDates = datesWithPeriodFlow.map(dateOnly).toSet();
-  var end = dateOnly(lastPeriodStart);
-  var advanced = true;
-  while (advanced) {
-    advanced = false;
-    for (var step = 1; step <= maxDaysWithoutFlowInsidePeriod + 1; step++) {
-      final next = end.add(Duration(days: step));
-      if (flowDates.contains(next)) {
-        end = next;
-        advanced = true;
-        break;
-      }
+  final start = dateOnly(lastPeriodStart);
+  final laterFlowDays =
+      datesWithPeriodFlow.map(dateOnly).where((d) => d.isAfter(start)).toList()
+        ..sort();
+  var end = start;
+  for (final day in laterFlowDays) {
+    if (!_continuesEpisode(
+      day: day,
+      previousFlowDay: end,
+      periodStart: start,
+    )) {
+      break;
     }
+    end = day;
   }
   return end;
 }

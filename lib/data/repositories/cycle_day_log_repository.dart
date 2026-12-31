@@ -58,6 +58,13 @@ class CycleDayLogRepository {
     return [for (final key in period.starts) DateTime.parse(key)];
   }
 
+  /// Starts of the periods with unlogged days in the middle that count as
+  /// one under the 8-day rule (issue #160), oldest first. Backs the note on
+  /// Insights that says so.
+  Future<List<DateTime>> getPartLoggedPeriodStartDates() async {
+    return partLoggedPeriodStarts(_effectiveFlowLog(await _periodRows()));
+  }
+
   /// Every date with period flow once the user's choices are applied:
   /// logged flow, minus days marked as not a period day, plus days marked
   /// as one. The raw input to `lastLoggedPeriodEndDate` in cycle_math.dart.

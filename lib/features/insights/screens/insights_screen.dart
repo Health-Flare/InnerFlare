@@ -94,6 +94,9 @@ class _InsightsBody extends StatelessWidget {
         message:
             'A cycle length needs two period starts to measure. Log your '
             'next one and average cycle length will show up here.',
+        note: insights.hasPartLoggedPeriod
+            ? const _PartLoggedPeriodsNote()
+            : null,
       );
     }
 
@@ -103,6 +106,10 @@ class _InsightsBody extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
       children: [
+        if (insights.hasPartLoggedPeriod) ...[
+          const _PartLoggedPeriodsNote(),
+          const SizedBox(height: 12),
+        ],
         InsightStatCard(
           icon: Icons.autorenew_rounded,
           title: 'Average cycle length',
@@ -167,22 +174,71 @@ class _InsightsBody extends StatelessWidget {
   }
 }
 
+/// Tells people whose figures moved under the 8-day rule (issue #160) that
+/// they did, and why. Shown only to them; see
+/// [CycleInsights.hasPartLoggedPeriod].
+class _PartLoggedPeriodsNote extends StatelessWidget {
+  const _PartLoggedPeriodsNote();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+      decoration: BoxDecoration(
+        color: AppColors.sand,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Part-logged periods now count as one',
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'At least one of your recent periods has unlogged days in the '
+            'middle. Any flow in the first 8 days now counts as the same '
+            'period. Earlier versions could count it as two, so your average '
+            'and predictions may have changed. Nothing you logged was changed.',
+            style: textTheme.bodyMedium,
+          ),
+          TextButton(
+            onPressed: () => HowEstimatesWorkScreen.open(context),
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.deepRose,
+              padding: EdgeInsets.zero,
+            ),
+            child: const Text('How this works'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _EmptyState extends StatelessWidget {
   const _EmptyState({
     required this.icon,
     required this.title,
     required this.message,
+    this.note,
   });
 
   final IconData icon;
   final String title;
   final String message;
 
+  /// Shown under [message], if there is something else to explain.
+  final Widget? note;
+
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -203,6 +259,7 @@ class _EmptyState extends StatelessWidget {
                 color: AppColors.ink.withValues(alpha: 0.7),
               ),
             ),
+            if (note != null) ...[const SizedBox(height: 24), note!],
           ],
         ),
       ),

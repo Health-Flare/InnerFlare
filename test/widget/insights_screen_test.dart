@@ -135,6 +135,100 @@ void main() {
     },
   );
 
+  group('part-logged periods note (#160)', () {
+    const title = 'Part-logged periods now count as one';
+
+    /// [cycleCount] periods 28 days apart. The ones in [partLogged] have
+    /// flow on day 1 and day 5 only, the rest on days 1 to 3.
+    Future<void> pumpWith(
+      WidgetTester tester, {
+      required int cycleCount,
+      required Set<int> partLogged,
+    }) async {
+      final repository = await seededRepository(const []);
+      for (var cycle = 0; cycle < cycleCount; cycle++) {
+        for (final offset in partLogged.contains(cycle) ? [0, 4] : [0, 1, 2]) {
+          await repository.save(
+            periodStartLog(
+              date: DateTime.utc(2026, 1, 1 + cycle * 28 + offset),
+            ),
+          );
+        }
+      }
+      await pumpTestApp(
+        tester,
+        const InsightsScreen(),
+        overrides: [
+          cycleDayLogRepositoryProvider.overrideWith((ref) async => repository),
+        ],
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('shows above the statistics and opens the explanation', (
+      tester,
+    ) async {
+      await pumpWith(tester, cycleCount: 3, partLogged: {1});
+
+      expect(find.text('28 days'), findsOneWidget);
+      expect(find.text(title), findsOneWidget);
+      expect(
+        find.textContaining('Earlier versions could count it as two'),
+        findsOneWidget,
+      );
+      expect(
+        tester.getTopLeft(find.text(title)).dy,
+        lessThan(tester.getTopLeft(find.text('Average cycle length')).dy),
+      );
+
+      await tester.tap(find.text('How this works'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HowEstimatesWorkScreen), findsOneWidget);
+    });
+
+    testWidgets('shows with "One cycle logged"', (tester) async {
+      await pumpWith(tester, cycleCount: 1, partLogged: {0});
+      expect(find.text('One cycle logged'), findsOneWidget);
+      expect(find.text(title), findsOneWidget);
+    });
+
+    testWidgets('"One cycle logged" with the note fits at 200% text', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      await pumpWith(tester, cycleCount: 1, partLogged: {0});
+      expect(tester.takeException(), isNull);
+      expect(find.text(title), findsOneWidget);
+    });
+
+    testWidgets('is not shown when no period was part-logged', (tester) async {
+      await pumpWith(tester, cycleCount: 3, partLogged: {});
+      expect(find.text('Average cycle length'), findsOneWidget);
+      expect(find.text(title), findsNothing);
+    });
+
+    testWidgets('goes away once the period is older than the average uses', (
+      tester,
+    ) async {
+      // 6 cycles need the last 7 starts: periods 1 to 7 of 0 to 7.
+      await pumpWith(tester, cycleCount: 8, partLogged: {0});
+      expect(find.text('Based on your last 6 cycles.'), findsOneWidget);
+      expect(find.text(title), findsNothing);
+    });
+
+    testWidgets('shows for the oldest period the average still uses', (
+      tester,
+    ) async {
+      await pumpWith(tester, cycleCount: 8, partLogged: {1});
+      expect(find.text(title), findsOneWidget);
+    });
+  });
+
   testWidgets('irregular cycles are called out rather than hidden', (
     tester,
   ) async {

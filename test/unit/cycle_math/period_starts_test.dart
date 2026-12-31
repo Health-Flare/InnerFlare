@@ -85,18 +85,81 @@ void main() {
       ]);
     });
 
-    test('two days without flow end a period', () {
-      expect(periodStartsFromFlowLog(_run(_d(3, 1), [_m, null, null, _m])), [
+    // Until #160 a two-day gap always started a new period.
+    test('only the first and last day logged is one period (#160)', () {
+      expect(periodStartsFromFlowLog({_d(3, 1): _m, _d(3, 5): _l}), [_d(3, 1)]);
+    });
+
+    test('a gap of two days after spotting, inside 8 days, is one period', () {
+      expect(
+        periodStartsFromFlowLog(_run(_d(3, 1), [_m, _s, null, null, _h])),
+        [_d(3, 1)],
+      );
+    });
+
+    test('flow on day 8 is the same period, on day 9 a new one', () {
+      expect(periodStartsFromFlowLog({_d(3, 1): _m, _d(3, 8): _m}), [_d(3, 1)]);
+      expect(periodStartsFromFlowLog({_d(3, 1): _m, _d(3, 9): _m}), [
         _d(3, 1),
-        _d(3, 4),
+        _d(3, 9),
       ]);
     });
 
-    test('a gap of exactly two days after spotting starts fresh', () {
+    test('the 8 days count from real flow, not from spotting before it', () {
       expect(
-        periodStartsFromFlowLog(_run(_d(3, 1), [_m, _s, null, null, _h])),
-        [_d(3, 1), _d(3, 5)],
+        periodStartsFromFlowLog({_d(3, 1): _s, _d(3, 2): _m, _d(3, 9): _m}),
+        [_d(3, 2)],
       );
+    });
+
+    test('spotting alone does not hold a period open', () {
+      // No real flow yet, so there is no day 1 to count 8 days from.
+      final log = {_d(3, 1): _s, _d(3, 5): _m};
+      expect(periodStartsFromFlowLog(log), [_d(3, 5)]);
+      expect(periodDaysFromFlowLog(log), {_d(3, 5)});
+    });
+
+    test('the 8 days count from the period start, not the last flow day', () {
+      final log = {_d(3, 1): _m, _d(3, 7): _m, _d(3, 12): _m};
+      expect(periodStartsFromFlowLog(log), [_d(3, 1), _d(3, 12)]);
+    });
+
+    test('a long period logged every day stays one period', () {
+      final log = _run(_d(3, 1), List.filled(11, _m));
+      expect(periodStartsFromFlowLog(log), [_d(3, 1)]);
+    });
+
+    test('after day 8, two days without flow end a period', () {
+      final log = _run(_d(3, 1), [...List.filled(9, _m), null, null, _m]);
+      expect(periodStartsFromFlowLog(log), [_d(3, 1), _d(3, 12)]);
+    });
+
+    test('starts 10 days apart are still separate cycles', () {
+      expect(
+        cycleLengthsFromPeriodStarts(
+          periodStartsFromFlowLog({_d(3, 1): _m, _d(3, 11): _m}),
+        ),
+        [10],
+      );
+    });
+
+    test('six part-logged periods predict the same as full ones (#160)', () {
+      for (final offsets in [
+        [0, 4],
+        [0, 1, 4],
+        [0, 1, 2, 3, 4],
+      ]) {
+        final starts = periodStartsFromFlowLog({
+          for (var cycle = 0; cycle < 6; cycle++)
+            for (final offset in offsets)
+              _d(1, 1).add(Duration(days: cycle * 28 + offset)): _m,
+        });
+        expect(
+          cycleLengthsFromPeriodStarts(starts),
+          List.filled(5, 28),
+          reason: '$offsets',
+        );
+      }
     });
 
     test('dates with a time of day are normalised to the calendar day', () {
@@ -172,6 +235,38 @@ void main() {
     });
   });
 
+  group('partLoggedPeriodStarts (#160)', () {
+    test('a period with a gap the old rule split is listed by its start', () {
+      final log = {
+        ..._run(_d(3, 1), [_s, _m, null, null, null, _l]),
+        ..._run(_d(3, 30), [_m, _h, _l]),
+      };
+      expect(partLoggedPeriodStarts(log), [_d(3, 2)]);
+    });
+
+    test('a single missing day was never split, so is not listed', () {
+      expect(
+        partLoggedPeriodStarts(_run(_d(3, 1), [_m, null, _m, null, _l])),
+        isEmpty,
+      );
+    });
+
+    test('a gap followed only by spotting never moved a start', () {
+      expect(partLoggedPeriodStarts({_d(3, 1): _m, _d(3, 6): _s}), isEmpty);
+    });
+
+    test('spotting after the gap, then real flow, was a second start', () {
+      expect(
+        partLoggedPeriodStarts({_d(3, 1): _m, _d(3, 5): _s, _d(3, 6): _m}),
+        [_d(3, 1)],
+      );
+    });
+
+    test('no flow, nothing listed', () {
+      expect(partLoggedPeriodStarts(const {}), isEmpty);
+    });
+  });
+
   group('lastLoggedPeriodEndDate with a one-day gap', () {
     test('one unlogged day inside a period does not end it early', () {
       final end = lastLoggedPeriodEndDate(
@@ -181,12 +276,51 @@ void main() {
       expect(end, _d(3, 5));
     });
 
-    test('two unlogged days end the period', () {
+    test('a longer gap inside 8 days does not end it early (#160)', () {
       final end = lastLoggedPeriodEndDate(
         lastPeriodStart: _d(3, 1),
-        datesWithPeriodFlow: {_d(3, 1), _d(3, 2), _d(3, 5)},
+        datesWithPeriodFlow: {_d(3, 1), _d(3, 5)},
       );
-      expect(end, _d(3, 2));
+      expect(end, _d(3, 5));
+    });
+
+    test('two unlogged days after day 8 end the period', () {
+      final end = lastLoggedPeriodEndDate(
+        lastPeriodStart: _d(3, 1),
+        datesWithPeriodFlow: {
+          for (var day = 1; day <= 9; day++) _d(3, day),
+          _d(3, 12),
+        },
+      );
+      expect(end, _d(3, 9));
+    });
+
+    test('property: starts, period days and period end agree', () {
+      final random = math.Random(160);
+      const flows = [null, null, null, null, _s, _l, _m, _h];
+      for (var round = 0; round < 200; round++) {
+        final log = <DateTime, PeriodFlow>{};
+        for (var i = 0; i < 60; i++) {
+          final flow = flows[random.nextInt(flows.length)];
+          if (flow != null) log[_d(1, 1).add(Duration(days: i))] = flow;
+        }
+        final starts = periodStartsFromFlowLog(log);
+        final days = periodDaysFromFlowLog(log);
+        expect(days, containsAll(starts));
+        expect(log.keys, containsAll(days));
+        for (var i = 1; i < starts.length; i++) {
+          expect(daysBetween(starts[i - 1], starts[i]), greaterThan(7));
+        }
+        if (starts.isEmpty) continue;
+        expect(
+          lastLoggedPeriodEndDate(
+            lastPeriodStart: starts.last,
+            datesWithPeriodFlow: log.keys.toSet(),
+          ),
+          (days.toList()..sort()).last,
+          reason: 'round $round',
+        );
+      }
     });
   });
 }

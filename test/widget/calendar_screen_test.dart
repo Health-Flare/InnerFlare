@@ -170,6 +170,41 @@ void main() {
   );
 
   testWidgets(
+    'periods logged by first and last day only still predict the right '
+    'fertile window (#160)',
+    (tester) async {
+      // Six periods 28 days apart, the last starting Dec 17. Next period:
+      // Jan 14, so estimated ovulation is Dec 31.
+      final repository = await seededRepository([
+        for (var cycle = 0; cycle < 6; cycle++)
+          for (final offset in [0, 4])
+            CycleDayLog(
+              date: DateTime(2026, 7, 30 + cycle * 28 + offset),
+              periodFlow: PeriodFlow.medium,
+            ),
+      ]);
+
+      await pumpTestApp(
+        tester,
+        const CalendarScreen(),
+        overrides: overridesFor(repository, () => DateTime(2026, 12, 28, 9)),
+      );
+      await tester.pumpAndSettle();
+
+      for (var day = 26; day <= 31; day++) {
+        expect(
+          find.byTooltip('12/$day: predicted fertile window (estimate)'),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.byTooltip('12/18: predicted fertile window (estimate)'),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
     'navigating away and back to the current month keeps today in view',
     (tester) async {
       final repository = await seededRepository([]);

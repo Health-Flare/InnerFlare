@@ -52,7 +52,14 @@ Feature: Daily logging
   # always updates its neighbours too. Rule (issue #101): cycle day 1 is
   # the first day of light, medium or heavy flow. Spotting can continue a
   # period but never starts one. One day without flow inside a period
-  # does not split it; two or more days without flow do.
+  # does not split it.
+  #
+  # Issue #160: people often log only some days of a period, such as the
+  # first and the last. Any flow within 8 days of the period start (day 1
+  # to day 8) is therefore the same period, whatever is missing in between.
+  # After day 8, two or more days without flow end the period. 8 days is the
+  # longest normal period in FIGO's definitions (FIGO 2023, cited in
+  # lib/core/citations/medical_sources.dart). No missing day is filled in.
   Scenario: Marking a day as the start of a period
     Given no flow is logged on the 2 days before
     When the user logs a day with "light", "medium" or "heavy" flow
@@ -91,9 +98,26 @@ Feature: Daily logging
     Given the user logged flow on March 1 and 2, nothing on March 3, and flow on March 4
     Then March 1 is the only period start
 
-  Scenario: Two days without flow end a period
-    Given the user logged flow on March 1, nothing on March 2 and 3, and flow on March 4
-    Then March 1 and March 4 are both period starts
+  Scenario: Logging only the first and last day of a period counts as one period
+    Given the user logged flow on March 1 and March 5 and nothing in between
+    Then March 1 is the only period start
+    And March 2, 3 and 4 are not marked as period days
+
+  Scenario: Day 8 is still the same period
+    Given the user logged flow on March 1 and March 8 and nothing in between
+    Then March 1 is the only period start
+
+  Scenario: Flow after day 8 and a gap starts a new period
+    Given the user logged flow on March 1 and March 9 and nothing in between
+    Then March 1 and March 9 are both period starts
+
+  Scenario: A long period logged without gaps stays one period
+    Given the user logged flow every day from March 1 to March 11
+    Then March 1 is the only period start
+
+  Scenario: Two days without flow end a period that has passed day 8
+    Given the user logged flow every day from March 1 to March 9, nothing on March 10 and 11, and flow on March 12
+    Then March 1 and March 12 are both period starts
 
   # The user decides (issue #103). The rule above is only the default for
   # a day the user hasn't marked. "Period day" on the log screen overrides

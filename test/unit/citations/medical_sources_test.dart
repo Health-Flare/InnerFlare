@@ -30,6 +30,14 @@ void main() {
     expect(average.evidence, contains('first day of bleeding'));
   });
 
+  test('explains the 8-day rule for part-logged periods (#160)', () {
+    final average = estimateExplanations.singleWhere(
+      (e) => e.title == 'Average cycle length and variability',
+    );
+    expect(average.method, contains('first 8 days'));
+    expect(average.evidence, contains('up to 8 days'));
+  });
+
   test('the user\'s own "Period day" choice is said to win (#103)', () {
     final average = estimateExplanations.firstWhere(
       (e) => e.title == 'Average cycle length and variability',

@@ -46,4 +46,4 @@ final class CycleInsightsProvider
   }
 }
 
-String _$cycleInsightsHash() => r'd178ece6172fab4a84fd430d2c3b4b86f5c2cea4';
+String _$cycleInsightsHash() => r'805f283b3b3e8b766bdce4bd55ec8b9599046876';
