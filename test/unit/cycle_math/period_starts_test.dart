@@ -235,6 +235,38 @@ void main() {
     });
   });
 
+  group('partLoggedPeriodStarts (#160)', () {
+    test('a period with a gap the old rule split is listed by its start', () {
+      final log = {
+        ..._run(_d(3, 1), [_s, _m, null, null, null, _l]),
+        ..._run(_d(3, 30), [_m, _h, _l]),
+      };
+      expect(partLoggedPeriodStarts(log), [_d(3, 2)]);
+    });
+
+    test('a single missing day was never split, so is not listed', () {
+      expect(
+        partLoggedPeriodStarts(_run(_d(3, 1), [_m, null, _m, null, _l])),
+        isEmpty,
+      );
+    });
+
+    test('a gap followed only by spotting never moved a start', () {
+      expect(partLoggedPeriodStarts({_d(3, 1): _m, _d(3, 6): _s}), isEmpty);
+    });
+
+    test('spotting after the gap, then real flow, was a second start', () {
+      expect(
+        partLoggedPeriodStarts({_d(3, 1): _m, _d(3, 5): _s, _d(3, 6): _m}),
+        [_d(3, 1)],
+      );
+    });
+
+    test('no flow, nothing listed', () {
+      expect(partLoggedPeriodStarts(const {}), isEmpty);
+    });
+  });
+
   group('lastLoggedPeriodEndDate with a one-day gap', () {
     test('one unlogged day inside a period does not end it early', () {
       final end = lastLoggedPeriodEndDate(

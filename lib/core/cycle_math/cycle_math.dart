@@ -93,6 +93,15 @@ List<DateTime> periodStartsFromFlowLog(Map<DateTime, PeriodFlow> flowByDate) {
   return [for (final episode in _bleedingEpisodes(flowByDate)) ?episode.start];
 }
 
+/// The starts of periods in [flowByDate] that count as one only because of
+/// [maxPartLoggedPeriodDays], oldest first: light, medium or heavy flow
+/// after more than [maxDaysWithoutFlowInsidePeriod] days without any.
+/// Versions up to 1.5.1 counted each of these as two or more periods, so
+/// these are the people whose averages and predictions moved (issue #160).
+List<DateTime> partLoggedPeriodStarts(Map<DateTime, PeriodFlow> flowByDate) {
+  return const [];
+}
+
 /// The flow log the period rule should see once the user's own choices
 /// are applied (issue #103). A day marked as not a period day is dropped;
 /// a day marked as a period day counts as real flow (so it can start a

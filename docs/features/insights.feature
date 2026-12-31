@@ -59,6 +59,34 @@ Feature: Cycle insights and predictions
     Then the gap is treated as a single cycle length equal to the days between the two period starts
     And no days are fabricated to fill the gap
 
+  # The 8-day rule (issue #160, log.feature) moved averages and predictions
+  # for people who log only some days of a period. The note is worked out
+  # from the log, not stored, so it goes away once those periods are filled
+  # in or are older than the cycles the average uses.
+  #
+  # UNVERIFIED (TODO): the wording and placement of this note still need a
+  # maintainer's agreement.
+  @unverified
+  Scenario: People whose cycles are affected are told how part-logged periods count
+    Given one of the periods behind the average has flow on day 1 and day 5 and nothing in between
+    When the user views insights
+    Then a note titled "Part-logged periods now count as one" is shown above the statistics
+    And it says earlier versions could count such a period as two, so the average and predictions may have changed
+    And "How this works" opens "How estimates work"
+
+  @unverified
+  Scenario: The note still shows when only one period is left
+    Given the only period logged has flow on day 1 and day 5 and nothing in between
+    When the user views insights
+    Then "One cycle logged" is shown
+    And the note about part-logged periods is shown with it
+
+  @unverified
+  Scenario: Nobody else sees the note
+    Given every period behind the average was logged without a gap of two or more days
+    When the user views insights
+    Then no note about part-logged periods is shown
+
   Scenario Outline: Cycle math handles date and timezone edge cases
     Given a period start on "<start_date>" and the next period start on "<next_start_date>"
     When cycle length is computed
