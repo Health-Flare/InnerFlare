@@ -64,7 +64,12 @@ fi
 
 echo "Using simulator: $name ($udid)"
 xcrun simctl boot "$udid" 2>/dev/null || true
-open -a Simulator
+# Xcode 27 replaced Simulator.app with Device Hub.
+if [ -d "$(xcode-select -p)/Applications/Simulator.app" ]; then
+  open -a Simulator --args -CurrentDeviceUDID "$udid"
+else
+  open "devices://device/open?id=$udid" || open -b com.apple.dt.Devices
+fi
 xcrun simctl bootstatus "$udid" -b >/dev/null
 
 xcrun simctl status_bar "$udid" override --time 9:41 \

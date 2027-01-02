@@ -15,7 +15,9 @@ import 'package:inner_flare/core/providers/dashboard_card_preferences_repository
 import 'package:inner_flare/core/providers/has_any_logs_provider.dart';
 import 'package:inner_flare/core/providers/now_provider.dart';
 import 'package:inner_flare/core/providers/today_log_provider.dart';
+import 'package:inner_flare/models/cycle_day_log.dart';
 import 'package:inner_flare/models/dashboard_card.dart';
+import 'package:inner_flare/models/period_flow.dart';
 
 /// The fixed clock from docs/marketing/specs/datasets.yaml, so the seeded
 /// history, predictions and the calendar's month never drift between runs.
@@ -46,6 +48,34 @@ Future<DateTime> seedDemoData(ProviderContainer container) async {
   // of [logs] became a period start.
   final periodStarts = await repository.getPeriodStartDates();
   return periodStarts.last;
+}
+
+/// Replaces all logs with [periods] periods 28 days apart, each logged on
+/// its first and last day only (day 1 and day 5): the pattern from issue
+/// #160. The latest one started 14 days ago, so estimated ovulation is
+/// today and the fertile window is the last six days.
+Future<void> seedPartLoggedPeriods(
+  ProviderContainer container, {
+  int periods = 6,
+}) async {
+  final repository = await container.read(cycleDayLogRepositoryProvider.future);
+  await repository.deleteAll();
+  final now = container.read(nowProvider)();
+  for (var period = periods - 1; period >= 0; period--) {
+    for (final offset in [0, 4]) {
+      await repository.save(
+        CycleDayLog(
+          date: DateTime.utc(
+            now.year,
+            now.month,
+            now.day - 14 - period * 28 + offset,
+          ),
+          periodFlow: PeriodFlow.medium,
+        ),
+      );
+    }
+  }
+  invalidateLogDependentProviders(container);
 }
 
 void invalidateLogDependentProviders(ProviderContainer container) {

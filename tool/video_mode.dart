@@ -17,7 +17,15 @@
 //     the "customized" dashboard layout are seeded through the real
 //     repositories, same as the store screenshots.
 //
-// Dart defines (via the script's flags):
+// scripts/sim.sh launches it too, for trying a branch by hand.
+//
+// Dart defines (via the scripts' flags):
+//   VIDEO_DATASET=part-logged
+//                          seed six periods logged by first and last day
+//                          only (issue #160) instead of the demo data
+//   VIDEO_ONLY_IF_EMPTY=true
+//                          seed only when nothing is logged yet, so what you
+//                          log by hand is still there after a relaunch
 //   VIDEO_RESEED=false     keep whatever is already in the app's database
 //                          instead of replacing it with the demo data
 //   VIDEO_FRESH=true       out-of-box experience: seed nothing and leave the
@@ -31,6 +39,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:inner_flare/core/providers/biometric_gate_provider.dart';
+import 'package:inner_flare/core/providers/cycle_day_log_repository_provider.dart';
 import 'package:inner_flare/core/providers/database_provider.dart';
 import 'package:inner_flare/core/providers/disclaimer_acknowledged_provider.dart';
 import 'package:inner_flare/core/providers/now_provider.dart';
@@ -41,8 +50,15 @@ import 'package:inner_flare/main.dart';
 import '../integration_test/capture_helpers.dart';
 
 const _reseed = bool.fromEnvironment('VIDEO_RESEED', defaultValue: true);
+const _dataset = String.fromEnvironment('VIDEO_DATASET', defaultValue: 'demo');
+const _onlyIfEmpty = bool.fromEnvironment('VIDEO_ONLY_IF_EMPTY');
 const _fresh = bool.fromEnvironment('VIDEO_FRESH');
 const _fixedClock = bool.fromEnvironment('VIDEO_FIXED_CLOCK');
+
+Future<bool> _hasLogs(ProviderContainer container) async {
+  final repository = await container.read(cycleDayLogRepositoryProvider.future);
+  return (await repository.getPeriodStartDates()).isNotEmpty;
+}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -62,8 +78,15 @@ Future<void> main() async {
   // Fresh: touch nothing, so the database isn't even opened until the
   // user taps Unlock, exactly as on a first install.
   if (!_fresh) {
-    if (_reseed) {
-      await seedDemoData(container);
+    if (_reseed && !(_onlyIfEmpty && await _hasLogs(container))) {
+      switch (_dataset) {
+        case 'demo':
+          await seedDemoData(container);
+        case 'part-logged':
+          await seedPartLoggedPeriods(container);
+        default:
+          throw ArgumentError.value(_dataset, 'VIDEO_DATASET');
+      }
       await seedDashboardLayout(container, customized: true);
     }
 
