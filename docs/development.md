@@ -19,16 +19,32 @@ flutter run
 # List available simulators (find a device UDID or name)
 xcrun simctl list devices available
 
-# Boot one and open Simulator.app
+# Boot one and open its window
 xcrun simctl boot "iPhone 17 Pro"
-open -a Simulator
+open -a DeviceHub   # Xcode 26 and earlier: open -a Simulator
 
 # Run the app on it (by name or UDID; `flutter devices` must show it first)
 flutter devices
 flutter run -d "iPhone 17 Pro"
 ```
 
+If `flutter run` fails with "No Xcode build settings have been found" after an Xcode update, run `sudo xcodebuild -runFirstLaunch` once. `scripts/sim.sh` (below) works without it.
+
 If `flutter devices` doesn't pick up a freshly booted simulator right away, give it a few seconds and try again. `flutter doctor -v` also lists connected devices.
+
+#### Trying a branch without touching your own simulators
+
+`scripts/sim.sh` uses its own simulator, "Inner Flare Test", and creates it the first time:
+
+```bash
+./scripts/sim.sh check              # automated check with screenshots in screenshots/raw/sim-check/
+./scripts/sim.sh open               # install and open the app with part-logged periods (#160)
+./scripts/sim.sh open demo          # same, with the demo data
+./scripts/sim.sh open fresh         # same, as a first install
+./scripts/sim.sh delete             # remove the simulator and everything on it
+```
+
+Both commands start from a clean install and need no Face ID. After `open` the app stays installed, so you can quit and reopen it from the home screen without losing what you log.
 
 ### Real iOS device or a locally signed iOS build
 
